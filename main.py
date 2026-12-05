@@ -45,8 +45,27 @@ def is_single_emoji(text: str) -> bool:
     return 0x1F000 <= ord(ch) <= 0x1FAFF or 0x2600 <= ord(ch) <= 0x27BF
 
 
+def check_entry_bytes(text: str) -> None:
+    """Pin the entry down to its exact UTF-8 bytes.
+
+    The generic single-emoji gate above would accept any lone emoji,
+    so this second guard keeps the entry honest about WHICH emoji it
+    is: the melting face must encode to exactly these four bytes —
+    f0 9f ab a0 — and nothing else. A wrong glyph, however emoji-like,
+    fails here before a single byte reaches the file.
+    """
+    expected = b"\xf0\x9f\xab\xa0"
+    actual = text.encode("utf-8")
+    if actual != expected:
+        raise ValueError(
+            f"entry bytes {actual!r} do not match the pinned melting "
+            f"face bytes {expected!r}"
+        )
+
+
 def validate_entry(text: str) -> None:
     """Raise a clear error if the entry breaks any gate rule."""
+    check_entry_bytes(text)
     if not isinstance(text, str):
         raise TypeError(f"entry must be str, got {type(text).__name__}")
     if not text.strip():
